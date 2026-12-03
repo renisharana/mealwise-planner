@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173e35"><title>Mealwise — Weekly meal planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#253b31;background:#f8f7ef;font:16px/1.55 "DM Sans",system-ui,sans-serif}header,main,footer{width:min(1110px,92%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid #c6ccbf}header strong{font:700 26px Georgia,serif}a{color:inherit;text-underline-offset:4px}main{padding:35px 0}h1,h2,h3{font:normal 35px/1.12 Georgia,serif;margin:0}h1{font-size:clamp(40px,7vw,76px);letter-spacing:-.045em}h2{font-size:30px}h3{font-size:24px}p{margin:8px 0 20px}.intro{max-width:680px}.controls,.daynav,.cards,.row{display:flex;gap:12px;flex-wrap:wrap}.controls{background:#173e35;color:white;border-radius:18px;padding:20px;align-items:end;margin:25px 0 30px}.controls label{flex:1;min-width:145px}label,.slot{font-size:13px;font-weight:650}select,button{font:inherit;border-radius:9px;padding:9px 12px}select{width:100%;display:block;margin-top:4px;color:#183d32;background:white;border:1px solid #c4cbbf}button{cursor:pointer;background:#eaf0dd;color:#243b30;border:1px solid #bbc7b1}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #c4782a;outline-offset:2px}button.primary{background:#f5d586;border:0;font-weight:700}.daynav{margin:15px 0;gap:6px}.daynav button{flex:1;background:transparent}.daynav button[aria-pressed=true]{background:#173e35;color:white}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.card{background:#fffdf6;border:1px solid #ced3c6;border-radius:15px;padding:21px;display:flex;flex-direction:column;align-items:start}.card h3{margin:10px 0}.card p{font-size:14px}.slot{color:#51634d;text-transform:uppercase;letter-spacing:.08em}.macros{margin-top:auto!important;color:#435646}.row{gap:6px}.row button{font-size:13px}.row button[aria-pressed=true]{background:#284c36;color:white}summary{cursor:pointer;font-weight:700}details{border-top:1px solid #c6ccbf;margin-top:25px;padding-top:18px}footer,#trace,.note{color:#526255;font-size:13px}footer{padding:0 0 25px}table{border-collapse:collapse;text-align:left;width:100%}td,th{padding:8px;border-bottom:1px solid #d1d8cb}button:disabled{opacity:.6}#trace{min-height:1.5em;margin:12px 0}.weekhead{display:flex;align-items:center;justify-content:space-between;gap:10px}@media(max-width:740px){.cards{grid-template-columns:1fr}.daynav{display:grid;grid-template-columns:repeat(4,1fr)}.controls label{flex-basis:42%}.weekhead{align-items:start}table{font-size:13px}}
+</style></head><body><header><strong>Mealwise</strong><a href="https://github.com/renisharana/mealwise-planner">GitHub ↗</a></header><main>
+<h1>A week to your taste.</h1><p class="intro">Plan seven days of meals around your preferences. Rate a few dishes, then build another week to put that feedback to work.</p>
+<form class="controls" id="controls"><label>Eating style<select id="diet"><option value="all">Omnivore</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="pescatarian">Pescatarian</option></select></label><label>Nutrient focus<select id="focus"><option value="balanced">Balanced mix</option><option value="protein">Protein-forward</option><option value="fiber">Fiber-forward</option></select></label><label>Learning strategy<select id="policy"><option value="thompson">Thompson sampling</option><option value="epsilon">Epsilon-greedy</option></select></label><button class="primary" id="build">Build my week</button></form>
+<div class="weekhead"><h2>Your weekly menu</h2><button id="save" disabled>Download CSV</button></div><div id="days" class="daynav" aria-label="Select a day"></div><div id="cards" class="cards"></div><p id="trace" role="status">Finding meals…</p>
+<details><summary>How recommendations are ranked</summary><p>Meals first pass your eating-style filter. A four-dimensional nutrient vector ranks each eligible meal against the selected focus. For each meal slot, the policy picks a flavor family using your past ratings, then serves its highest-ranked available dish. Variety takes priority over repeats.</p><p class="note">Meal compositions and per-serving gram estimates are illustrative. The planner does not model medical diets, allergies, or daily nutrient adequacy. Ratings are stored in this browser.</p></details>
+<details><summary>Compare exploration strategies</summary><p>Replay 100 simulated diners over 100 decisions each. The simulated like probabilities are 35% for herbal, 75% for spiced, and 55% for savory. Both policies use the same reward seeds. Lower regret means fewer expected likes missed relative to always choosing the best family.</p><button id="bench">Run benchmark</button><div id="results" aria-live="polite"></div></details></main><footer>Mealwise · Independent recommendation-engine demo</footer>
+<script src="engine.js"></script><script>
+const el=id=>document.getElementById(id),days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let week=[],day=0,ratings={};
+try{ratings=JSON.parse(localStorage.getItem('mealwise-ratings')||'{}')||{};}catch{}
+function render(){
+ el('days').replaceChildren(...days.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',i===day);b.onclick=()=>{day=i;render()};return b}));
+ el('cards').replaceChildren(...week.slice(day*3,day*3+3).map(m=>{
+  const c=document.createElement('article');c.className='card';
+  const [p,carb,fat,fiber]=m.macro;
+  c.innerHTML='<span class="slot">'+m.slot+' · '+m.flavor+'</span><h3>'+m.name+'</h3><p>'+m.ingredients+'</p><p class="macros">'+p+' g protein · '+carb+' g carbs<br>'+fat+' g fat · '+fiber+' g fiber</p><div class="row"></div>';
+  for(const [label,value] of [['Like',1],['Pass',0]]){
+   const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label+' '+m.name);b.setAttribute('aria-pressed',ratings[m.id]===value);
+   b.onclick=()=>{if(ratings[m.id]===value)delete ratings[m.id];else ratings[m.id]=value;try{localStorage.setItem('mealwise-ratings',JSON.stringify(ratings))}catch{}render()};c.lastChild.append(b);
+  }return c;
+ }));
+}
+async function generate(event){
+ event?.preventDefault();const controls=[...el('controls').elements];controls.forEach(c=>c.disabled=true);el('trace').textContent='Ranking eligible meals…';
+ try{
+ const eligible=meals.filter(m=>diets[el('diet').value].includes(m.diet)),rows=eligible.map(m=>scale(m.macro)),target=scale(targets[el('focus').value]);
+ let order,engine,ms;
+ try{const response=await fetch('/api/retrieve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows,target}),signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error();const data=await response.json();if(data.order.length!==rows.length)throw Error();({order,engine,searchMs:ms}=data);}
+ catch{const start=performance.now();order=exactOrder(rows,target);ms=performance.now()-start;engine='Browser cosine search';}
+ const stats=history();for(const m of meals)if([0,1].includes(ratings[m.id]))stats[m.flavor][ratings[m.id]?0:1]++;
+ week=buildWeek(order.map(i=>eligible[i]),stats,el('policy').value);day=0;render();el('save').disabled=false;
+ el('trace').textContent=eligible.length+' eligible meals · '+engine+' · '+ms.toFixed(3)+' ms for candidate search (excludes network and planning).';
+ }finally{controls.forEach(c=>c.disabled=false)}
+}
+el('controls').onsubmit=generate;
+el('bench').onclick=()=>{el('results').innerHTML='<table><thead><tr><th>Policy</th><th>Simulated like rate</th><th>Expected regret / diner</th></tr></thead><tbody>'+benchmark().map(b=>'<tr><td>'+(b.policy==='thompson'?'Thompson sampling':'Epsilon-greedy (15%)')+'</td><td>'+(100*b.rate).toFixed(1)+'%</td><td>'+b.regret.toFixed(2)+'</td></tr>').join('')+'</tbody></table>'};
+el('save').onclick=()=>{const rows=[['Day','Slot','Meal','Ingredients','Protein (g)','Carbs (g)','Fat (g)','Fiber (g)'],...week.map((m,i)=>[days[Math.floor(i/3)],m.slot,m.name,m.ingredients,...m.macro])];const url=URL.createObjectURL(new Blob([rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='mealwise-week.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+generate();
+</script></body></html>
