@@ -17,6 +17,6 @@ Run `node --test test.cjs kitchen.test.cjs` for ranking, slot coverage, variety,
 
 For the full app use Vercel with the Other preset and the repository root. The static frontend lives in public/ and api/retrieve.py is the Python function. Python 3.12 dependencies are pinned in requirements.txt. No API keys are required. For a local frontend preview, run `python3 -m http.server 8000 --directory public` and open localhost:8000. This uses the labeled browser ranking fallback.
 
-## Scope and inspiration
+## Scope
 
-The catalog and nutrient estimates are original illustrative fixtures. The app provides preference-based meal planning, with no clinical-diet or allergy validation. It sends only numeric nutrient vectors to the ranking endpoint. The comparison of vector retrieval and exploration policies was inspired by [Prakhar Anand’s NutriAI MealPlan](https://github.com/Prakharanand000/NutriAI_MealPlan). Mealwise has its own implementation, catalog, interface and evaluation.
+The catalog and nutrient estimates are original illustrative fixtures. The app provides preference-based meal planning, with no clinical-diet or allergy validation. It sends only numeric nutrient vectors to the ranking endpoint.
